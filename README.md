@@ -12,6 +12,7 @@ Pilih game, main, dan pindah game langsung dari HP.
 | Perang Cat | Warnai arena sebanyak mungkin |
 | Sumo Bola | Dorong lawan sampai jatuh |
 | Gokart Rame-rame | Balapan sampai finis |
+| Susun Ngebut | Balapan menyusun balok di layar terbagi |
 | Sepak Bola Gokart | Dorong bola raksasa ke gawang, Merah lawan Biru |
 | Badminton Rame-rame | Tunggal atau ganda |
 | Bom Oper | Oper bom sebelum meledak |
