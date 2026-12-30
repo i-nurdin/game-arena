@@ -35,6 +35,8 @@ Port bisa diganti: `PORT=4000 npm start`.
 **HP tidak bisa tersambung?** Pastikan satu WiFi (bukan WiFi tamu) dan firewall mengizinkan Node.js.
 Kalau alamat di bawah QR salah (misalnya karena VPN), jalankan dengan `PUBLIC_URL=http://ALAMAT-IP:3000 npm start`.
 
+Menjalankan di VM atau membuatnya hidup otomatis: lihat [docs/DEPLOY.md](docs/DEPLOY.md).
+
 ## Menambah game
 
 Siapa saja boleh. Salin folder [`_contoh`](_contoh), ubah, lalu kirim pull request.
