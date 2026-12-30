@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>Stik Sepak Bola Gokart</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:radial-gradient(circle at 50% 30%,#2f5d8c,#101a2c 80%);color:#fff6dc;font-family:"Trebuchet MS",sans-serif;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+h1{margin:0;width:100%;text-align:center;font-size:34px;color:#ffc83d;text-shadow:0 4px 0 #a34a1f;transform:rotate(-2deg)}
+input,button{font:20px "Trebuchet MS",sans-serif;padding:11px;border-radius:14px;border:0;text-align:center}
+button{background:#ffc83d;color:#123b4a;font-weight:bold;box-shadow:0 5px 0 #a34a1f;touch-action:manipulation}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 #a34a1f}button:disabled{opacity:.4}
+[hidden]{display:none!important}
+#join{margin:auto;padding:16px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:14px 28px;max-width:640px}
+.col{display:flex;flex-direction:column;align-items:center;gap:10px;width:280px}.col input,.col>button{width:100%}
+.picker{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.picker button{width:48px;height:48px;padding:0;border-radius:50%;background:none;box-shadow:none;border:3px solid transparent}
+.picker button[aria-pressed=true]{border-color:#fff6dc;background:#ffffff33}
+.picker canvas{width:38px;height:38px;display:block;margin:auto}
+#play{position:relative;flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;touch-action:none;padding:10px max(20px,env(safe-area-inset-right)) 16px max(20px,env(safe-area-inset-left))}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#me{display:flex;align-items:center;gap:8px;font-size:22px;font-weight:bold}#me canvas{width:42px;height:42px}
+header button{font-size:17px;padding:9px 14px}
+#setup{display:flex;justify-content:center;gap:8px}#tools button{font-size:18px;padding:11px 18px}#tools>div{margin:0}
+#hint{margin:6px 0 0;text-align:center;font-size:14px;opacity:.75}
+#controls{flex:1;min-height:0;display:flex;align-items:center;justify-content:space-between;gap:16px;--pad:150px}
+#pad{width:var(--pad);height:var(--pad);flex-shrink:0;border-radius:50%;background:#ffffff1a;border:4px solid #ffffff44;position:relative;touch-action:none}
+#knob{width:38%;height:38%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#e9c58a);box-shadow:0 8px 14px #0007;position:absolute;left:31%;top:31%;pointer-events:none}
+#dash{width:calc(var(--pad) * .85);height:calc(var(--pad) * .85);flex-shrink:0;border-radius:50%;padding:0;font-size:clamp(20px,5vmin,30px);touch-action:none}
+@media (orientation:landscape){#hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:34%;margin:0;font-size:13px;pointer-events:none}}
+#tools,#skinPanel{position:fixed;inset:0;background:#0b2430f2;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:14px;padding:16px;overflow-y:auto;touch-action:pan-y}
+.teams{display:flex;gap:10px;width:100%}.teams button{flex:1;opacity:.45;border:3px solid transparent}
+.teams button[aria-pressed=true]{opacity:1;border-color:#fff}
+.teams [data-team="0"]{background:#ff5d5d}.teams [data-team="1"]{background:#4db8ff}
+#dash{font-weight:bold}
+#rotate{position:fixed;inset:0;z-index:5;background:#101a2cf5;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-size:24px;text-align:center;padding:24px}
+@media (orientation:portrait){#play:not([hidden])~#rotate:not(.skip){display:flex}}
+</style></head><body>
+<form id="join">
+  <h1>Sepak Bola Gokart</h1>
+  <div class="col">
+    <input id="code" placeholder="Kode room" maxlength="4" required><input id="name" placeholder="Nama" maxlength="10">
+    <div>Pilih tim</div>
+    <div class="teams" id="teams"><button type="button" data-team="0">Merah</button><button type="button" data-team="1">Biru</button></div>
+    <button>Gabung</button><div id="err"></div>
+  </div>
+  <div class="col" id="skinHome">
+    <div id="skinPick" class="col"><div>Pilih corak</div><div class="picker" id="patterns"></div></div>
+  </div>
+</form>
+<div id="play" hidden>
+  <header>
+    <div id="me"><canvas id="preview" width="84" height="84"></canvas><span id="who"></span></div>
+    <div><button id="swap">🔁 Pindah tim</button> <button id="start" hidden disabled>▶ Mulai</button> <button id="toolsBtn">⚙️ Atur</button></div>
+  </header>
+  <p id="hint"></p>
+  <div id="controls"><div id="pad"><div id="knob"></div></div><button id="dash">⚡ Turbo</button></div>
+</div>
+<div id="tools" hidden>
+  <div id="setup" hidden><button data-setup="duration">⏱ Durasi</button><button data-setup="theme">🏟️ Tema</button></div>
+  <div><button id="sizeBtn"></button> <button id="skinBtn">🎨 Skin</button></div>
+  <button id="toolsDone">✔ Kembali main</button>
+</div>
+<div id="skinPanel" hidden><button id="skinDone">Selesai</button></div>
+<div id="rotate">📱↻<div>Putar HP ke posisi mendatar</div><button id="skipRotate" type="button">Tetap tegak</button></div>
+<script src="/socket.io/socket.io.js"></script>
+<script src="skin.js"></script>
+<script>
+const socket = io(location.pathname.startsWith('/bola-gokart/') ? '/bola-gokart' : '/'), $ = id => document.getElementById(id);
+$('code').value = new URLSearchParams(location.search).get('room') || '';
+$('name').value = localStorage.name || '';
+
+/* ---------- tim dan corak ---------- */
+const TEAMS = [{ name: 'Merah', color: '#ff5d5d' }, { name: 'Biru', color: '#4db8ff' }];
+let team = localStorage.team === '1' ? 1 : localStorage.team === '0' ? 0 : null, picked = false, playing = false;
+const skin = { pattern: PATTERNS[localStorage.pattern] ? localStorage.pattern : 'polos' };
+function paint(canvas, color, pattern) {
+  const g = canvas.getContext('2d'), mid = canvas.width / 2;
+  g.setTransform(1, 0, 0, 1, mid, mid); g.clearRect(-mid, -mid, mid * 2, mid * 2);
+  drawSkin(g, mid - 4, color, pattern);
+}
+for (const [key, label] of Object.entries(PATTERNS)) {
+  const b = Object.assign(document.createElement('button'), { type: 'button', title: label });
+  b.setAttribute('aria-label', label);
+  b.append(Object.assign(document.createElement('canvas'), { width: 76, height: 76 }));
+  b.dataset.value = key; $('patterns').append(b);
+  b.onclick = () => { skin.pattern = key; refreshSkin(); if (!$('play').hidden) socket.emit('skin', skin); };
+}
+function refreshSkin() {
+  localStorage.pattern = skin.pattern;
+  if (team !== null) localStorage.team = team;
+  const color = TEAMS[team]?.color || '#e8e8e8';
+  for (const b of $('patterns').children) {
+    paint(b.firstChild, color, b.dataset.value); b.setAttribute('aria-pressed', b.dataset.value === skin.pattern);
+  }
+  for (const b of $('teams').children) b.setAttribute('aria-pressed', +b.dataset.team === team);
+  paint($('preview'), color, skin.pattern);
+  $('who').style.color = color;
+  document.body.style.boxShadow = $('play').hidden ? '' : `inset 0 0 0 6px ${color}`;
+  if (team !== null) $('swap').textContent = `🔁 Ke ${TEAMS[1 - team].name}`;
+  $('swap').hidden = playing;
+}
+for (const b of $('teams').children) b.onclick = () => { team = +b.dataset.team; picked = true; $('err').textContent = ''; refreshSkin(); };
+$('swap').onclick = () => socket.emit('team', { team: 1 - team }, r => {
+  if (!r.ok) return $('hint').textContent = `Tim ${TEAMS[1 - team].name} penuh.`;
+  team = r.team; refreshSkin();
+});
+$('skipRotate').onclick = () => $('rotate').classList.add('skip');
+refreshSkin();
+// Panel pilihan yang sama dipindah-pindah antara form gabung dan layar stik.
+$('skinBtn').onclick = () => { release(); $('skinPanel').prepend($('skinPick')); $('skinPanel').hidden = false; };
+$('toolsBtn').onclick = () => { release(); $('tools').hidden = false; };
+$('toolsDone').onclick = () => $('tools').hidden = true;
+$('skinDone').onclick = () => $('skinPanel').hidden = true;
+
+/* ---------- gabung & master room ---------- */
+let master = false;
+const HOW = 'Arahkan stik ke tujuan.';
+function hint() {
+  $('hint').innerHTML = (master ? '👑 Kamu master room.' : 'Tunggu master room memulai.') + '<br>' + HOW;
+}
+function setMaster(on, canStart) {
+  master = on; $('setup').hidden = !on; $('start').hidden = !on; $('start').disabled = !canStart; hint();
+}
+socket.on('master', s => setMaster(true, s.canStart));
+socket.on('status', s => {
+  if (s.info) { playing = s.info.playing; refreshSkin(); }
+  if (!master) return;
+  $('start').disabled = !s.canStart;
+  $('start').hidden = playing;
+  if (!s.info) return;
+  $('start').textContent = s.info.over ? '🔁 Main lagi' : '▶ Mulai';
+  for (const b of $('setup').children) {
+    b.textContent = (b.dataset.setup === 'duration' ? '⏱ ' : '🏟️ ') + s.info[b.dataset.setup];
+    b.disabled = playing;
+  }
+});
+for (const b of $('setup').children) b.onclick = () => socket.emit('setup', { key: b.dataset.setup });
+$('start').onclick = () => socket.emit('start');
+
+$('join').onsubmit = e => {
+  e.preventDefault();
+  localStorage.name = $('name').value;
+  // strict: kalau pemain sendiri yang memilih tim penuh, beri tahu; selain itu pindahkan otomatis.
+  socket.emit('join', { code: $('code').value, name: $('name').value, pid: sessionStorage.pid, team, strict: picked, ...skin }, r => {
+    if (r.error) return $('err').textContent = r.error;
+    team = r.team; playing = r.playing;
+    $('join').hidden = true; $('play').hidden = false;
+    $('who').textContent = $('name').value || `P${r.slot + 1}`;
+    setMaster(r.master, r.canStart);
+    refreshSkin();
+    fit();
+  });
+};
+function back(text) {
+  if (window.leaving) return;
+  release(); $('tools').hidden = $('skinPanel').hidden = true; $('skinHome').append($('skinPick'));
+  $('join').hidden = false; $('play').hidden = true; $('err').textContent = text; refreshSkin(); fit();
+}
+socket.on('closed', () => { if (!window.leaving) location.reload(); });
+socket.on('disconnect', () => back('Koneksi terputus. Tekan Gabung lagi.'));
+
+/* ---------- ukuran stik ---------- */
+// Dihitung dari ruang yang benar-benar terlihat, supaya tombol tidak terdorong keluar layar.
+const SIZES = [['Kecil', .7], ['Sedang', .85], ['Besar', 1]];
+let size = SIZES[localStorage.padSize] ? +localStorage.padSize : 2;
+function fit() {
+  const view = window.visualViewport, controls = $('controls');
+  document.body.style.height = document.body.style.minHeight = $('play').hidden ? '' : `${view ? view.height * view.scale : innerHeight}px`;
+  // Lebar = stik + tombol (0,85 stik) + jarak 16px.
+  const room = Math.min(controls.clientHeight - 8, (controls.clientWidth - 16) / 1.85, 260);
+  if (room > 0) controls.style.setProperty('--pad', `${room * SIZES[size][1]}px`);
+  $('sizeBtn').textContent = `📏 ${SIZES[size][0]}`;
+}
+$('sizeBtn').onclick = () => { release(); size = (size + 1) % SIZES.length; localStorage.padSize = size; fit(); };
+new ResizeObserver(fit).observe($('controls'));
+addEventListener('resize', fit);
+window.visualViewport?.addEventListener('resize', fit);
+
+/* ---------- kunci zoom ---------- */
+// Safari di iPhone mengabaikan user-scalable=no: dua jari atau ketuk dua kali bisa memperbesar layar.
+// Kalau layar terlanjur membesar, cubitan dibiarkan supaya masih bisa dikecilkan.
+const lock = e => { if (!$('play').hidden && (window.visualViewport?.scale ?? 1) < 1.02 && e.cancelable) e.preventDefault(); };
+for (const type of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(type, lock, { passive: false });
+document.addEventListener('touchmove', e => { if (e.touches.length > 1) lock(e); }, { passive: false });
+// Area stik dan tombol: matikan semua gerakan bawaan browser (pointer event tetap jalan).
+for (const type of ['touchstart', 'touchmove', 'touchend']) $('controls').addEventListener(type, lock, { passive: false });
+
+/* ---------- stik ---------- */
+const pad = $('pad'), knob = $('knob');
+let finger = null, sent = 0, pending;
+const stick = { x: 0, y: 0 };
+// Paling sering 30x per detik, tetapi posisi terakhir selalu ikut terkirim.
+function send(now) {
+  clearTimeout(pending);
+  const wait = now ? 0 : sent + 33 - performance.now();
+  if (wait > 0) return pending = setTimeout(send, wait, true);
+  sent = performance.now(); socket.emit('move', stick);
+}
+function move(e) {
+  if (e.pointerId !== finger) return;
+  const b = pad.getBoundingClientRect(), reach = b.width * .36;
+  let x = (e.clientX - b.left - b.width / 2) / reach, y = (e.clientY - b.top - b.height / 2) / reach;
+  const len = Math.hypot(x, y); if (len > 1) { x /= len; y /= len; }
+  knob.style.transform = `translate(${x * b.width * .31}px,${y * b.width * .31}px)`;
+  stick.x = x; stick.y = y; send();
+}
+function release() {
+  if (finger === null) return;
+  finger = null; knob.style.transform = ''; stick.x = stick.y = 0; send(true);
+}
+pad.onpointerdown = e => { finger = e.pointerId; pad.setPointerCapture(finger); move(e); };
+pad.onpointermove = move;
+pad.onpointerup = pad.onpointercancel = e => { if (e.pointerId === finger) release(); };
+let cooling;
+function turbo(wait) {
+  clearInterval(cooling);
+  const until = performance.now() + wait * 1000;
+  const tick = () => {
+    const left = Math.ceil((until - performance.now()) / 1000);
+    $('dash').disabled = left > 0;
+    $('dash').textContent = left > 0 ? `⏳ ${left}` : '⚡ Turbo';
+    if (left <= 0) clearInterval(cooling);
+  };
+  cooling = setInterval(tick, 200); tick();
+}
+socket.on('turbo', d => turbo(d.wait));
+$('dash').onpointerdown = () => { if (!$('dash').disabled) { socket.emit('dash'); navigator.vibrate?.(40); } };
+// Scan QR langsung: isi nama dan pilih tim dulu. Hanya pindahan dari menu (auto=1) yang gabung otomatis.
+const query = new URLSearchParams(location.search);
+if (!query.has('auto')) history.replaceState(null, '', location.pathname);
+</script>
+<script src="/hub-stik.js"></script>
+<script>$('setup').after(document.querySelector('#play > header + div') || '');   // tombol bot & menu ikut ke panel</script>
+</body></html>

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Stik Rebut Bintang</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:#17233d;color:#fff6dc;font-family:"Trebuchet MS",sans-serif;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none;text-align:center}
+input,button{font:20px "Trebuchet MS",sans-serif;padding:11px;border-radius:14px;border:0;text-align:center}
+button{background:#ffc83d;color:#123b4a;font-weight:bold}button:disabled{opacity:.4}
+[hidden]{display:none!important}
+#join{margin:auto;width:min(300px,90%);display:flex;flex-direction:column;gap:10px}
+#play{flex:1;display:flex;flex-direction:column;padding:12px 20px;touch-action:none}
+#controls{flex:1;display:flex;align-items:center;justify-content:space-between}
+#pad{width:min(48vw,200px);aspect-ratio:1;border-radius:50%;background:#ffffff22;position:relative;touch-action:none}
+#knob{width:38%;height:38%;border-radius:50%;background:#fff6dc;position:absolute;left:31%;top:31%;pointer-events:none}
+#dash{width:min(32vw,130px);aspect-ratio:1;border-radius:50%;touch-action:none}
+</style></head><body>
+<!-- Id berikut dipakai bersama /hub-stik.js: join, play, header di dalam play, code, name, err. -->
+<form id="join">
+  <h1>Rebut Bintang</h1>
+  <input id="code" placeholder="Kode room" maxlength="4" required><input id="name" placeholder="Nama" maxlength="10">
+  <button>Gabung</button><div id="err"></div>
+</form>
+<div id="play" hidden>
+  <header><span id="who"></span> <button id="start" hidden disabled>▶ Mulai</button></header>
+  <p id="hint"></p>
+  <div id="controls"><div id="pad"><div id="knob"></div></div><button id="dash">Lari!</button></div>
+</div>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const socket = io('/' + location.pathname.split('/')[1]), $ = id => document.getElementById(id);
+$('code').value = new URLSearchParams(location.search).get('room') || '';
+$('name').value = localStorage.name || '';
+
+let master = false;
+function setMaster(on, canStart) {
+  master = on; $('start').hidden = !on; $('start').disabled = !canStart;
+  $('hint').textContent = on ? '👑 Kamu master room.' : 'Tunggu master memulai ronde.';
+}
+socket.on('master', s => setMaster(true, s.canStart));
+socket.on('status', s => { if (master) $('start').disabled = !s.canStart; });
+$('start').onclick = () => socket.emit('start');
+
+$('join').onsubmit = e => {
+  e.preventDefault();
+  localStorage.name = $('name').value;
+  const skin = { color: +localStorage.color || 0, pattern: localStorage.pattern || 'polos' };
+  socket.emit('join', { code: $('code').value, name: $('name').value, pid: sessionStorage.pid, ...skin }, r => {
+    if (r.error) return $('err').textContent = r.error;
+    $('join').hidden = true; $('play').hidden = false;
+    $('who').textContent = $('name').value || `P${r.slot + 1}`;
+    setMaster(r.master, r.canStart);
+  });
+};
+function back(text) {
+  if (window.leaving) return;
+  release(); $('join').hidden = false; $('play').hidden = true; $('err').textContent = text;
+}
+socket.on('closed', () => { if (!window.leaving) location.reload(); });
+socket.on('disconnect', () => back('Koneksi terputus.'));
+
+const pad = $('pad'), knob = $('knob');
+let finger = null, sent = 0;
+function move(e) {
+  if (e.pointerId !== finger) return;
+  const b = pad.getBoundingClientRect(), reach = b.width * .36;
+  let x = (e.clientX - b.left - b.width / 2) / reach, y = (e.clientY - b.top - b.height / 2) / reach;
+  const len = Math.hypot(x, y); if (len > 1) { x /= len; y /= len; }
+  knob.style.transform = `translate(${x * b.width * .31}px,${y * b.width * .31}px)`;
+  if (performance.now() - sent > 33) { sent = performance.now(); socket.emit('move', { x, y }); }
+}
+function release() {
+  if (finger === null) return;
+  finger = null; knob.style.transform = ''; socket.emit('move', { x: 0, y: 0 });
+}
+pad.onpointerdown = e => { finger = e.pointerId; pad.setPointerCapture(finger); move(e); };
+pad.onpointermove = move;
+pad.onpointerup = pad.onpointercancel = e => { if (e.pointerId === finger) release(); };
+$('dash').onpointerdown = () => { socket.emit('dash'); navigator.vibrate?.(40); };
+</script>
+<!-- Wajib, setelah skrip di atas: gabung otomatis, pindah game, tombol bot dan menu. -->
+<script src="/hub-stik.js"></script>
+</body></html>

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rebut Bintang</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:flex;background:#17233d;color:#fff6dc;font-family:"Trebuchet MS",sans-serif;overflow:hidden}
+aside{width:280px;flex-shrink:0;padding:14px;text-align:center;overflow-y:auto;background:#0006;display:flex;flex-direction:column;gap:10px}
+h1{margin:0;color:#ffc83d}
+img{width:140px;height:140px;align-self:center;border-radius:12px}
+#code{font-size:40px;font-weight:bold;letter-spacing:8px;color:#ffc83d}
+small{opacity:.6;word-break:break-all}
+button{font:bold 16px "Trebuchet MS",sans-serif;padding:10px;border:0;border-radius:99px;cursor:pointer}
+button:disabled{opacity:.35}
+ul{list-style:none;padding:0;margin:0;text-align:left}
+canvas{flex:1;min-width:0;height:100%;object-fit:contain}
+</style></head><body>
+<aside>
+  <h1>Rebut Bintang</h1>
+  <img id="qr" alt="QR untuk gabung"><div id="code"></div><small id="url"></small>
+  <button id="addBot">+ Bot</button><button id="removeBot">− Bot</button>
+  <button id="start" disabled>Mulai ronde</button>
+  <ul id="list"></ul>
+  <button id="mute">🔊 Suara</button>
+</aside>
+<canvas id="c" width="1000" height="700"></canvas>
+<script src="/socket.io/socket.io.js"></script>
+<script src="game.js"></script>
+<!-- Dua baris ini wajib: tombol kembali ke menu, lalu musik dan suara. -->
+<script src="/hub-host.js"></script>
+<script src="/game-sound.js"></script>
+</body></html>

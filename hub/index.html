@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Arena Game</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 20% 0%,#3b2a6e,transparent 55%),radial-gradient(circle at 90% 100%,#14586a,transparent 55%),#100c24;color:#fff6dc;font-family:"Trebuchet MS",sans-serif;display:flex;flex-direction:column;align-items:center;padding:28px 20px;gap:26px}
+header{text-align:center}
+h1{margin:0;font-size:clamp(40px,7vw,76px);color:#ffc83d;text-shadow:0 6px 0 #a34a1f;transform:rotate(-2deg);letter-spacing:2px}
+header p{margin:14px 0 0;font-size:18px;opacity:.8}
+main{display:flex;flex-wrap:wrap;justify-content:center;gap:28px;width:100%;max-width:1300px}
+.game{width:min(300px,100%);border-radius:26px;overflow:hidden;background:#ffffff12;border:5px solid transparent;color:inherit;text-decoration:none;transition:transform .18s,border-color .18s,box-shadow .18s;display:flex;flex-direction:column}
+.game.on{border-color:#ffc83d;transform:translateY(-10px) scale(1.04);box-shadow:0 18px 50px #000a,0 0 34px #ffc83d55}
+.art{height:190px;width:100%;display:block;object-fit:cover}
+.info{padding:16px 20px 22px}
+.tag{display:inline-block;font-size:13px;font-weight:bold;background:#fff6dc;color:#2a1b52;border-radius:99px;padding:3px 12px}
+h2{margin:10px 0 6px;font-size:30px}
+.info p{margin:0 0 16px;opacity:.8;line-height:1.4}
+.play{display:block;text-align:center;font-weight:bold;font-size:20px;background:#ffc83d;color:#123b4a;border-radius:99px;padding:10px;box-shadow:0 5px 0 #a34a1f}
+footer{margin-top:auto;display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:22px;background:#0007;border-radius:24px;padding:16px 26px}
+footer img{width:150px;height:150px;border-radius:12px;background:#fff}
+#code{font-size:44px;font-weight:bold;letter-spacing:8px;color:#ffc83d}
+footer small{opacity:.6;word-break:break-all}
+#list{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px;max-width:320px}
+#list li{background:#ffffff1f;border-radius:99px;padding:3px 12px;font-size:14px}
+.game.go{animation:go .65s ease-in forwards}
+@keyframes go{35%{transform:translateY(-10px) scale(1.14);filter:brightness(1.5)}100%{transform:translateY(-10px) scale(1.08);box-shadow:0 0 90px 20px #ffc83d99}}
+#sound{position:fixed;top:14px;right:14px;font:bold 16px "Trebuchet MS",sans-serif;border:0;border-radius:99px;padding:10px 16px;background:#fff6dc;color:#2a1b52;cursor:pointer;box-shadow:0 4px 0 #0007;z-index:1}
+iframe{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:10;background:#100c24}
+</style></head><body>
+<button id="sound" type="button"></button>
+<header><h1>ARENA GAME</h1><p>Scan QR, gerakkan stik, lalu tekan <b>Pilih</b>. Bisa juga klik kartunya.</p></header>
+<main id="games"></main>
+<footer>
+  <img id="qr" alt="QR untuk menjadikan HP sebagai stik">
+  <div><div>Jadikan HP sebagai stik</div><div id="code">····</div><small id="url"></small><ul id="list"></ul></div>
+</footer>
+<script src="/socket.io/socket.io.js"></script>
+<script src="sound.js"></script>
+<script>
+const socket = io(), $ = id => document.getElementById(id);
+const players = new Map();
+let games = [], cards = [], selected = +sessionStorage.selected || 0, dir = 0, timer = 0, busy = false;
+
+function select(i, scroll) {
+  if (!cards.length) return;
+  const before = selected;
+  selected = (i + cards.length) % cards.length;
+  if (selected !== before) Sound.move(selected);
+  sessionStorage.selected = selected;
+  cards.forEach((c, n) => c.classList.toggle('on', n === selected));
+  if (scroll) cards[selected].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  socket.emit('sel', { title: games[selected].title });
+}
+function open(i) {
+  if (busy) return;
+  select(i);
+  busy = true;
+  Sound.pick();
+  cards[selected].classList.add('go');
+  // Beri waktu suara dan animasinya sebelum pindah halaman.
+  setTimeout(() => {
+    if (socket.connected) socket.emit('pick', { slug: games[selected].slug });
+    else location.assign(`/${games[selected].slug}/`);
+  }, 650);
+}
+
+fetch('/games.json').then(r => r.json()).then(list => {
+  games = list;
+  cards = games.map((g, i) => {
+    const a = Object.assign(document.createElement('a'), { className: 'game', href: `/${g.slug}/` });
+    a.innerHTML = `<img class="art" alt="">
+      <div class="info"><span class="tag"></span><h2></h2><p></p><span class="play">▶ Main</span></div>`;
+    const art = a.querySelector('.art');
+    art.style.background = g.color;
+    art.src = `/${g.slug}/cover.svg`;
+    art.onerror = () => art.removeAttribute('src');
+    a.querySelector('.tag').textContent = g.tag;
+    a.querySelector('h2').textContent = g.title;
+    a.querySelector('p').textContent = g.desc;
+    a.onmouseenter = () => select(i);
+    a.onfocus = () => select(i);
+    a.onclick = e => { e.preventDefault(); open(i); };
+    return a;
+  });
+  $('games').replaceChildren(...cards);
+  select(selected < cards.length ? selected : 0);
+});
+
+function render() {
+  $('list').replaceChildren(...[...players.values()].map(p =>
+    Object.assign(document.createElement('li'), { textContent: '📱 ' + p.name })));
+  if (games.length) socket.emit('sel', { title: games[selected].title });
+}
+
+socket.on('connect', () => { players.clear(); busy = false; render(); socket.emit('host', { code: sessionStorage.party }); });
+socket.on('room', r => { sessionStorage.party = r.code; $('qr').src = r.qr; $('code').textContent = r.code; $('url').textContent = r.url; });
+socket.on('joined', p => { players.set(p.id, p); render(); });
+socket.on('left', ({ id }) => { players.delete(id); render(); });
+socket.on('goto', openGame);
+
+// Game dibuka di bingkai di atas menu: halaman ini tidak pernah ditinggalkan, jadi suara tetap diizinkan.
+let frame;
+function openGame(url) {
+  frame?.remove();
+  busy = true; clearInterval(timer); dir = 0;
+  sessionStorage.hubGame = url;
+  Sound.pause();
+  frame = Object.assign(document.createElement('iframe'), { src: url, allow: 'autoplay', title: 'Game' });
+  frame.onload = () => frame?.contentWindow.focus();
+  document.body.append(frame);
+  document.body.style.overflow = 'hidden';
+}
+window.closeGame = () => {
+  frame?.remove(); frame = null; busy = false;
+  delete sessionStorage.hubGame;
+  document.body.style.overflow = '';
+  cards.forEach(c => c.classList.remove('go'));
+  Sound.restore(); render();
+};
+
+// Stik master: dorong untuk pindah, tahan untuk terus bergeser.
+socket.on('move', ({ x, y, master }) => {
+  if (!master) return;
+  const v = Math.abs(x) > Math.abs(y) ? x : y;
+  const next = Math.abs(v) > .55 ? Math.sign(v) : Math.abs(v) < .3 ? 0 : dir;
+  if (next === dir) return;
+  dir = next; clearInterval(timer);
+  if (!dir) return;
+  select(selected + dir, true);
+  timer = setInterval(() => select(selected + dir, true), 450);
+});
+socket.on('dash', ({ master }) => { if (master) { clearInterval(timer); open(selected); } });
+socket.on('disconnect', () => { clearInterval(timer); dir = 0; });
+// Kembali lewat tombol Back browser: aktifkan lagi pilihan.
+addEventListener('pageshow', () => { busy = false; Sound.restore(); cards.forEach(c => c.classList.remove('go')); });
+
+// Browser baru mengizinkan suara setelah layar ini disentuh sekali.
+function soundLabel() {
+  $('sound').textContent = Sound.muted ? '🔇 Suara mati' : Sound.locked ? '🔈 Klik untuk suara' : '🔊 Suara nyala';
+}
+$('sound').onclick = e => {
+  e.stopPropagation();
+  if (Sound.locked && !Sound.muted) Sound.unlock(); else { Sound.toggle(); Sound.unlock(); }
+  soundLabel(); $('sound').blur();
+};
+for (const type of ['pointerdown', 'keydown']) addEventListener(type, e => { if (e.target !== $('sound')) Sound.unlock(); });
+Sound.onchange(soundLabel);
+Sound.unlock(); soundLabel();
+// Halaman di-refresh saat sedang main: buka lagi gamenya.
+if (sessionStorage.hubGame) openGame(sessionStorage.hubGame);
+
+addEventListener('keydown', e => {
+  if (e.target === $('sound')) return;
+  if (['ArrowRight', 'ArrowDown', 'KeyD', 'KeyS'].includes(e.code)) { e.preventDefault(); select(selected + 1, true); }
+  else if (['ArrowLeft', 'ArrowUp', 'KeyA', 'KeyW'].includes(e.code)) { e.preventDefault(); select(selected - 1, true); }
+  else if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); if (cards.length) open(selected); }
+});
+</script></body></html>
