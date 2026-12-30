@@ -18,7 +18,7 @@ nav{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;padding:2vh 16px
 nav button{font-size:clamp(14px,2.6vh,20px);padding:8px 20px;background:#ffffff17;color:inherit}
 nav button[aria-pressed=true]{background:#ffc83d;color:#123b4a}
 #stage{flex:1;display:flex;align-items:center;position:relative;min-height:0}
-main{width:100%;display:flex;gap:28px;overflow-x:auto;scrollbar-width:none;padding:3vh calc(50% - var(--card) / 2);--card:clamp(230px,42vh,340px)}
+main{width:100%;display:flex;gap:28px;overflow-x:auto;scrollbar-width:none;padding:3vh 88px;scroll-padding-inline:88px}
 main::-webkit-scrollbar{display:none}
 .arrow{position:absolute;top:50%;translate:0 -50%;width:54px;height:54px;font-size:30px;background:#fff6dcdd;color:#2a1b52;z-index:1}
 #prev{left:14px}#next{right:14px}
@@ -80,7 +80,7 @@ function select(i, scroll = true, silent) {
   if (selected !== before && !silent) Sound.move(selected);
   sessionStorage.slug = current().slug;
   cards.forEach((c, n) => c.classList.toggle('on', n === shown[selected]));
-  if (scroll) cards[shown[selected]].scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+  if (scroll) cards[shown[selected]].scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
   socket.emit('sel', { title: current().title });
 }
 function setCategory(name, silent) {
