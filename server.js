@@ -6,6 +6,7 @@ const path = require('path');
 const QRCode = require('qrcode');
 const { Server } = require('socket.io');
 const guard = require('./lib/guard');
+const tv = require('./lib/tv');
 
 const GAMES = require('./lib/games')(__dirname);
 
@@ -14,6 +15,7 @@ const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
 
+app.post('/tv', express.urlencoded({ extended: false, limit: '1kb' }), tv.login);
 app.get('/games.json', (req, res) => res.json(GAMES));
 app.use(express.static(path.join(__dirname, 'hub')));
 for (const { slug } of GAMES) app.use(`/${slug}`, express.static(path.join(__dirname, slug, 'public')));
@@ -225,6 +227,12 @@ function mount(slug) {
     socket.on('dash', () => toHost('dash'));
     socket.on('act', d => toHost('act', { a: ['lompat', 'pukul', 'smash'].includes(d?.a) ? d.a : 'pukul' }));
     socket.on('skin', d => toHost('skin', skin(d)));
+    socket.on('rename', (d, reply) => {
+      const name = String(d?.name || '').trim().slice(0, 10);
+      if (!name || !rooms.get(socket.data.code)?.players.has(socket.id)) return;
+      toHost('rename', { name });
+      if (typeof reply === 'function') reply(name);
+    });
     socket.on('start', () => { const room = masterRoom(); if (room) nsp.to(room.host).emit('start'); });
 
     socket.on('disconnect', () => {
@@ -256,4 +264,4 @@ function mount(slug) {
 mount('');
 GAMES.forEach(g => mount(g.slug));
 
-server.listen(PORT, () => console.log(`Buka layar utama: http://localhost:${PORT}\nAlamat untuk HP: ${BASE}`));
+server.listen(PORT, () => console.log(`Buka layar utama: http://localhost:${PORT}\nAlamat untuk HP: ${BASE}\nLayar utama di TV: buka ${BASE} lalu isi PIN ${tv.pin()}`));

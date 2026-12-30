@@ -3,5 +3,6 @@
   "title": "Bom Oper",
   "desc": "Oper bom dengan menabrak lawan sebelum meledak. Bertahan paling akhir!",
   "tag": "Oper bom",
-  "color": "#8a3f7a"
+  "color": "#8a3f7a",
+  "category": "Arena"
 }

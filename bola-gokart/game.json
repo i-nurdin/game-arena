@@ -4,5 +4,6 @@
   "desc": "Dorong bola raksasa ke gawang lawan. Merah lawan Biru, sampai 2 lawan 2!",
   "tag": "Tim",
   "color": "#2f6fb0",
-  "teams": true
+  "teams": true,
+  "category": "Olahraga"
 }

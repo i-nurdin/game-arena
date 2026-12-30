@@ -3,5 +3,6 @@
   "title": "Sumo Bola",
   "desc": "Seruduk lawan sampai jatuh dari arena. Bertahan paling akhir!",
   "tag": "Adu dorong",
-  "color": "#2596b8"
+  "color": "#2596b8",
+  "category": "Arena"
 }

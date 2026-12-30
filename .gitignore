@@ -3,5 +3,6 @@ node_modules/
 *.log
 *.zip
 .env
+.tv-key
 # tangkapan layar sementara di folder utama
 /*.png

@@ -41,6 +41,12 @@ $env:PORT=4000; npm start
 $env:PUBLIC_URL="http://192.168.1.10:3000"; npm start
 ```
 
+## Layar utama di Smart TV
+
+Berlaku untuk semua cara deploy. Lihat terminal server (atau `journalctl -u game-arena` kalau
+memakai systemd), cari baris `Layar utama di TV`. Buka alamatnya di browser TV, lalu isi PIN.
+Cukup sekali. PIN jangan dibagikan. Hapus file `.tv-key` untuk menggantinya.
+
 ## VM di jaringan rumah
 
 1. Atur jaringan VM ke mode **Bridged**, supaya VM mendapat alamat IP sendiri di WiFi.
@@ -167,7 +173,8 @@ sudo systemctl restart game-arena
 | Gejala | Periksa |
 |---|---|
 | HP tidak bisa membuka alamat QR | WiFi sama, firewall, dan `PUBLIC_URL` |
-| "Layar utama hanya bisa dibuka di komputer yang menjalankan server" | Buka lewat `http://localhost:3000` (di komputer server atau lewat SSH tunnel) |
+| "Perangkat ini belum diizinkan" | Isi PIN TV (lihat terminal server) di halaman utama, atau buka `http://localhost:3000` di komputer server |
+| TV tetap kosong setelah PIN | Browser TV terlalu lama; sambungkan komputer ke TV dengan HDMI |
 | `EADDRINUSE` | Port sudah dipakai; matikan server lama atau ganti `PORT` |
 | Tidak ada suara | Klik layar utama sekali |
 | Stik terasa lambat | Server terlalu jauh; pilih lokasi VM terdekat atau main di lokal |

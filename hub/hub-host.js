@@ -5,3 +5,8 @@ const menuButton = Object.assign(document.createElement('button'), { type: 'butt
 menuButton.onclick = () => socket.connected ? socket.emit('menu') : toMenu();
 document.querySelector('aside').prepend(menuButton);
 socket.on('goto', toMenu);
+// Pemain mengganti nama dari HP. `players` dan `render` milik game.js.
+socket.on('rename', ({ id, name }) => {
+  const player = players.get(id);
+  if (player) { player.name = name; render(); }
+});

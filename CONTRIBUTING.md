@@ -31,7 +31,8 @@ nama-game/
 |---|---|---|
 | `title` | ya | Nama game |
 | `desc` | tidak | Satu kalimat penjelasan |
-| `tag` | tidak | Label pendek, misalnya "Balapan" |
+| `tag` | tidak | Label pendek di kartu, misalnya "Balapan" |
+| `category` | tidak | Kelompok di menu: `Arena`, `Balapan`, `Olahraga`, atau baru. Kosong berarti `Lainnya` |
 | `color` | tidak | Warna latar kartu, format `#rrggbb` |
 | `order` | tidak | Urutan di menu, makin kecil makin depan |
 | `teams` | tidak | `true` untuk game dua tim, maksimal 2 lawan 2 |
@@ -53,6 +54,7 @@ karena ada pesan tambahan untuk pilih tim.
 | `act` | `a`: `lompat`, `pukul`, atau `smash` | `act` |
 | `skin` | `color, pattern` | `skin` |
 | `start` | hanya master | `start` |
+| `rename` | `name` | `rename` `{ id, name }` (sudah ditangani `/hub-host.js`) |
 | (putus) | | `left` `{ id }` |
 
 **Layar utama ke server:** `host`, `addLocal` `{ bot: true }`, `removeBot`, `status` `{ canStart }`.

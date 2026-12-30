@@ -48,3 +48,33 @@ if (location.pathname.split('/').length > 2) {
     if (!d.master) setMaster(false);
   });
 }
+
+// Ganti nama tanpa keluar room: di panel ⚙️ Atur, atau di bawah nama kalau halamannya tidak punya panel.
+{
+  const form = document.createElement('form');
+  form.hidden = true;
+  form.style.cssText = 'display:flex;justify-content:center;align-items:center;gap:8px;margin:8px 0';
+  form.innerHTML = '<input maxlength="10" required aria-label="Nama pemain" placeholder="Nama"><button>✏️ Simpan</button>';
+  const [input, button] = form.children;
+  input.style.cssText = 'width:9em;font-size:18px;padding:9px;user-select:text;-webkit-user-select:text;touch-action:auto';
+  button.style.cssText = 'font-size:16px;padding:10px 14px';
+  if ($('toolsDone')) $('toolsDone').before(form);
+  else ($('who').closest('header') || $('who')).after(form);
+
+  form.onsubmit = e => {
+    e.preventDefault();
+    socket.emit('rename', { name: input.value }, name => {
+      localStorage.name = $('name').value = input.value = name;
+      // Halaman menu menaruh ikon HP di depan nama.
+      $('who').textContent = $('who').textContent.startsWith('📱') ? `📱 ${name}` : name;
+      input.blur();
+      button.textContent = '✔ Tersimpan';
+      setTimeout(() => button.textContent = '✏️ Simpan', 1500);
+    });
+  };
+  // Hanya server utama yang mengirim 'hub', jadi isian ini tidak muncul di server tunggal.
+  socket.on('hub', () => {
+    if (form.hidden) input.value = localStorage.name || '';
+    form.hidden = false;
+  });
+}
