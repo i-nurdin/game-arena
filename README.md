@@ -13,6 +13,7 @@ Pilih game, main, dan pindah game langsung dari HP.
 | Sumo Bola | Dorong lawan sampai jatuh |
 | Gokart Rame-rame | Balapan sampai finis |
 | Susun Ngebut | Balapan menyusun balok di layar terbagi |
+| Tukang Masak Panik | Kerja sama memasak pesanan sebelum hangus |
 | Sepak Bola Gokart | Dorong bola raksasa ke gawang, Merah lawan Biru |
 | Badminton Rame-rame | Tunggal atau ganda |
 | Bom Oper | Oper bom sebelum meledak |

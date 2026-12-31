@@ -60,9 +60,9 @@ const isPhone = id => id !== 'keyboard' && !id.startsWith('bot:');
 function mount(slug) {
   const nsp = io.of(`/${slug}`);
   const rooms = new Map(); // kode -> { host, players: Map(socketId -> slot), teams, pids, master, canStart, playing }
-  // Game beregu: maksimal 4 manusia, 2 per tim; botnya diatur layar utama sendiri.
-  const teamGame = !!GAMES.find(g => g.slug === slug)?.teams;
-  const SLOTS = teamGame ? [0, 1, 2, 3] : [0, 1, 2, 3, 4, 5, 6, 7];
+  // Game beregu: jumlah per tim dari game.json; botnya diatur layar utama sendiri.
+  const teamSize = GAMES.find(g => g.slug === slug)?.teams || 0, teamGame = !!teamSize;
+  const SLOTS = [0, 1, 2, 3, 4, 5, 6, 7].slice(0, teamGame ? teamSize * 2 : 8);
   const count = (room, team, except) => [...room.teams].filter(([id, t]) => id !== except && t === team).length;
   // Tim yang diminta, atau yang lebih sedikit kalau tidak meminta.
   const pickTeam = (room, want) => want === 0 || want === 1 ? want : count(room, 0) <= count(room, 1) ? 0 : 1;
@@ -77,6 +77,7 @@ function mount(slug) {
     if (!id) return;
     const slot = room.players.get(id);
     room.players.delete(id);
+    room.teams.delete(id);
     nsp.to(room.host).emit('left', { id });
     return slot;
   }
@@ -88,7 +89,7 @@ function mount(slug) {
     let team;
     if (teamGame) {
       team = pickTeam(room, want);
-      if (count(room, team) >= 2) team = 1 - team;
+      if (count(room, team) >= teamSize) team = 1 - team;
       room.teams.set(id, team);
     }
     nsp.to(room.host).emit('joined', { id, slot, bot, team, name: bot ? botName() : 'Kamu' });
@@ -128,7 +129,7 @@ function mount(slug) {
       let team;
       if (teamGame) {
         team = pickTeam(room, want);
-        if (count(room, team) >= 2) {
+        if (count(room, team) >= teamSize) {
           if (strict) return reply({ error: `Tim ${['Merah', 'Biru'][team]} penuh, pilih tim lain.` });
           team = 1 - team;
         }
@@ -198,7 +199,7 @@ function mount(slug) {
     // Pindah tim: dari HP sendiri, atau dari layar utama untuk pemain keyboard.
     socket.on('team', ({ team } = {}, reply) => {
       const room = rooms.get(socket.data.code), id = socket.data.isHost ? 'keyboard' : socket.id;
-      const ok = teamGame && room?.players.has(id) && !room.playing && (team === 0 || team === 1) && count(room, team, id) < 2;
+      const ok = teamGame && room?.players.has(id) && !room.playing && (team === 0 || team === 1) && count(room, team, id) < teamSize;
       if (ok) { room.teams.set(id, team); nsp.to(room.host).emit('team', { id, team }); }
       if (typeof reply === 'function') reply({ ok: !!ok, team: room?.teams.get(id) });
     });
@@ -216,7 +217,7 @@ function mount(slug) {
     });
 
     // Master mengganti pengaturan dari HP (sirkuit, lap, durasi, tema).
-    socket.on('setup', ({ key } = {}) => { const room = masterRoom(); if (room) nsp.to(room.host).emit('setup', { key: ['track', 'laps', 'duration', 'theme'].includes(key) ? key : 'track' }); });
+    socket.on('setup', ({ key } = {}) => { const room = masterRoom(); if (room) nsp.to(room.host).emit('setup', { key: ['track', 'laps', 'duration', 'theme', 'mode'].includes(key) ? key : 'track' }); });
 
     // Tiap pemain harus punya warna sendiri; kalau bentrok, layar utama menggantinya.
     socket.on('color', ({ id, color } = {}) => {
