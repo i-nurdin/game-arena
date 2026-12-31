@@ -24,7 +24,7 @@ Di HP, scan QR di layar, isi nama, lalu tekan **Gabung**.
 | Tong | Isi |
 |---|---|
 | **Organik** (hijau) | sisa makanan, kulit buah, daun |
-| **Anorganik** (kuning) | plastik, kaleng, kaca, kertas, kardus |
+| **Anorganik** (kuning) | plastik, kaleng, kaca |
 | **B3** (merah) | baterai, lampu, obat, cairan kimia, ponsel rusak |
 
 | Aksi | Poin |

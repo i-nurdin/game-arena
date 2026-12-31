@@ -16,7 +16,7 @@ const BINS = [
 const list = (bin, items) => items.map(([icon, name]) => ({ bin, icon, name }));
 const TRASH = [
   list(0, [['🍌', 'kulit pisang'], ['🍎', 'sisa apel'], ['🍂', 'daun kering'], ['🐟', 'sisa ikan'], ['🥚', 'cangkang telur'], ['🍚', 'sisa nasi'], ['🥬', 'sisa sayur']]),
-  list(1, [['🥤', 'gelas plastik'], ['🥫', 'kaleng'], ['🧴', 'botol sampo'], ['📦', 'kardus'], ['📰', 'koran'], ['🛍️', 'kantong plastik'], ['🍾', 'botol kaca']]),
+  list(1, [['🥤', 'gelas plastik'], ['🥫', 'kaleng'], ['🧴', 'botol sampo'], ['🛍️', 'kantong plastik'], ['🍾', 'botol kaca']]),
   list(2, [['🔋', 'baterai'], ['💡', 'lampu bekas'], ['💊', 'obat kedaluwarsa'], ['🧪', 'cairan kimia'], ['📱', 'ponsel rusak']]),
 ];
 const TIPS = [
@@ -78,7 +78,7 @@ function press(p) {
     if (!item) return;
     trash.splice(trash.indexOf(item), 1);
     p.carry = item; p.target = null;
-    beep(520, .08, 'sine', .05, 'pick'); tell(p, `${item.kind.icon} ${item.kind.name}`); render();
+    beep(520, .08, 'sine', .05, 'pick'); tell(p, LEVELS[$('theme').value].names ? `${item.kind.icon} ${item.kind.name}` : item.kind.icon); render();
     return;
   }
   const item = p.carry, bin = binNear(p);
@@ -434,7 +434,7 @@ function draw() {
       label(clock < 0 ? String(Math.ceil(-clock)) : 'PILAH!', W / 2, H / 2 + 60, 120, '#ffc83d');
     }
   } else if (result) {
-    box(200, 290, 600, mode === 'coop' ? 150 : 110 + result.ranking.length * 34, 24, '#0d2418e6');
+    box(200, 290, 600, mode === 'coop' ? 150 : 110 + result.ranking.length * 34 + (result.full ? 34 : 0), 24, '#0d2418e6');
     label(message, W / 2, 56, 42, '#ffc83d');
     const summary = `${result.right} sampah tepat · ketelitian ${result.accuracy}%`;
     if (mode === 'coop') {
@@ -449,13 +449,15 @@ function draw() {
         label(`${r.points}`, 750, y, 24, color, 'right');
       });
       label(summary, W / 2, 378 + result.ranking.length * 34, 18);
+      // Ronde yang berhenti sebelum waktunya harus ada alasannya.
+      if (result.full) label('Sampah menumpuk, ronde berakhir!', W / 2, 410 + result.ranking.length * 34, 22, '#ff9a9a');
     }
     label(`💡 ${result.tip}`, W / 2, 740, 22);
   } else {
     label('Pilah Sampah Kilat', W / 2, 56, 46, '#ffc83d');
     box(150, 320, 700, 150, 24, '#0d2418cc');
     label('Ambil sampah, lalu buang ke tong yang benar!', W / 2, 368, 30);
-    label('Organik: sisa makanan & daun · Anorganik: plastik, kaleng, kertas', W / 2, 410, 20, '#b6ffbf');
+    label('Organik: sisa makanan & daun · Anorganik: plastik, kaleng, kaca', W / 2, 410, 20, '#b6ffbf');
     label('B3: baterai, lampu, obat, bahan kimia', W / 2, 444, 20, '#ff9a9a');
     label(`${message} · Latar: ${SCENES[scene].name}`, W / 2, 740, 22);
   }
