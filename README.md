@@ -16,7 +16,7 @@ Pilih game, main, dan pindah game langsung dari HP.
 | Tukang Masak Panik | Kerja sama memasak pesanan sebelum hangus |
 | Sepak Bola Gokart | Dorong bola raksasa ke gawang, Merah lawan Biru |
 | Badminton Rame-rame | Tunggal atau ganda |
-| Penjaga Gigi | Edukasi: sikat plak, usir kuman, pilih makanan sehat |
+| Penjaga Gigi | Edukasi gigi: kerja sama, rebutan juara, atau dua tim |
 | Bom Oper | Oper bom sebelum meledak |
 | Petak Petasan | Hancurkan peti dan jebak lawan |
 
