@@ -17,6 +17,7 @@ Pilih game, main, dan pindah game langsung dari HP.
 | Sepak Bola Gokart | Dorong bola raksasa ke gawang, Merah lawan Biru |
 | Badminton Rame-rame | Tunggal atau ganda |
 | Penjaga Gigi | Edukasi gigi: kerja sama, rebutan juara, atau dua tim |
+| Pilah Sampah Kilat | Edukasi lingkungan: buang sampah ke tong yang benar |
 | Bom Oper | Oper bom sebelum meledak |
 | Petak Petasan | Hancurkan peti dan jebak lawan |
 
