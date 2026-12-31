@@ -24,6 +24,7 @@ const TIPS = [
 ];
 const players = new Map();
 let state = 'idle', muted = false, clock = 0, timeLeft = 0, score = 0, result = null, message = 'Scan QR atau tambah bot', last = performance.now();
+let mode = 'coop', scores = [0, 0];
 let teeth = [], germs = [], foods = [], floats = [], germWait = 0, foodWait = 0, kings = 0, tip = 0;
 
 // Diganti otomatis oleh /game-sound.js. Argumen kelima adalah nama kejadian.
@@ -33,6 +34,11 @@ const rand = list => list[Math.random() * list.length | 0];
 const near = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const float = (text, x, y, color = '#fff6dc') => floats.push({ text, x, y, color, life: 1.4 });
 const cavities = () => teeth.filter(t => t.hole).length;
+// Poin masuk ke pemain, timnya, dan skor bersama. Skor tidak pernah di bawah nol.
+function award(p, n) {
+  const add = v => Math.max(0, v + n);
+  p.points = add(p.points); scores[p.team] = add(scores[p.team]); score = add(score);
+}
 
 // 8 gigi atas dan 8 gigi bawah, melengkung mengikuti rahang.
 function build() {
@@ -51,8 +57,8 @@ function press(p) {
   const food = foods.find(f => near(f, p) < REACH);
   if (food) {
     foods.splice(foods.indexOf(food), 1);
-    if (food.kind.good) { score = Math.max(0, score - 10); float(`Sayang, ${food.kind.name} itu sehat! −10`, food.x, food.y, '#ff8a8a'); beep(180, .2, 'sawtooth', .06, 'oops'); }
-    else { score += 10; p.done++; float(`${food.kind.name} diusir +10`, food.x, food.y, '#8dff9b'); beep(520, .1, 'square', .05, 'kick'); render(); }
+    if (food.kind.good) { award(p, -10); render(); float(`Sayang, ${food.kind.name} itu sehat! −10`, food.x, food.y, '#ff8a8a'); beep(180, .2, 'sawtooth', .06, 'oops'); }
+    else { award(p, 10); p.done++; float(`${food.kind.name} diusir +10`, food.x, food.y, '#8dff9b'); beep(520, .1, 'square', .05, 'kick'); render(); }
     return;
   }
   const germ = germs.filter(k => near(k, p) < REACH + k.r - 18).sort((a, b) => near(a, p) - near(b, p))[0];
@@ -61,14 +67,17 @@ function press(p) {
     if (germ.hp <= 0) {
       germs.splice(germs.indexOf(germ), 1);
       const gain = germ.king ? 50 : 5;
-      score += gain; p.done++; float(`+${gain}`, germ.x, germ.y, '#8dff9b');
+      award(p, gain); p.done++; float(`+${gain}`, germ.x, germ.y, '#8dff9b');
       beep(760, .1, 'triangle', .06, germ.king ? 'kingDown' : 'pop'); render();
-    } else beep(300, .06, 'square', .04, 'hit');
+    } else {
+      if (germ.king) { award(p, 2); render(); }   // tiap pukulan ke raja kuman dihargai
+      beep(300, .06, 'square', .04, 'hit');
+    }
   }
   const tooth = teeth.filter(t => !t.hole && t.dirt > 0 && near(t, p) < REACH).sort((a, b) => b.dirt - a.dirt)[0];
   if (tooth) {
     tooth.dirt = Math.max(0, tooth.dirt - 18); tooth.rot = 0;
-    if (!tooth.dirt) { score += 5; p.done++; float('Kinclong! +5', tooth.x, tooth.y, '#9fe8ff'); beep(1200, .12, 'sine', .06, 'shine'); render(); }
+    if (!tooth.dirt) { award(p, 5); p.done++; float('Kinclong! +5', tooth.x, tooth.y, '#9fe8ff'); beep(1200, .12, 'sine', .06, 'shine'); render(); }
     else if (!germ) beep(500, .05, 'square', .03, 'brush');
   }
 }
@@ -82,7 +91,7 @@ function setSkin(p, want, pattern) {
   else if (!p.bot && p.color !== want) socket.emit('color', { id: p.id, color: p.color });
 }
 function place(p) {
-  Object.assign(p, { x: 220 + Math.random() * 560, y: 350 + Math.random() * 100, ix: 0, iy: 0, fx: 0, fy: 1, done: 0, cool: 0, swing: 0, think: 0 });
+  Object.assign(p, { x: 220 + Math.random() * 560, y: 350 + Math.random() * 100, ix: 0, iy: 0, fx: 0, fy: 1, done: 0, points: 0, cool: 0, swing: 0, think: 0 });
 }
 
 socket.on('connect', () => {
@@ -101,6 +110,9 @@ socket.on('joined', d => {
   players.set(p.id, p); place(p);   // yang telat gabung langsung ikut membantu
   beep(660, .12, 'triangle', .05, 'join'); render();
 });
+socket.on('team', ({ id, team }) => { const p = players.get(id); if (p && state === 'idle') { p.team = team; render(); } });
+// HP master menambah atau mengurangi bot; server menaruhnya di tim yang lebih sedikit.
+socket.on('botSize', ({ add }) => add ? socket.emit('addLocal', { bot: true }) : socket.emit('removeBot'));
 socket.on('left', ({ id }) => {
   if (!players.delete(id)) return;
   if (state !== 'idle' && !players.size) { state = 'idle'; message = 'Scan QR atau tambah bot'; }
@@ -112,26 +124,33 @@ socket.on('start', () => start());
 socket.on('dash', ({ id }) => { const p = players.get(id); if (p) press(p); });
 
 function render() {
-  const list = [...players.values()].sort((a, b) => (b.done || 0) - (a.done || 0));
+  const list = [...players.values()].sort((a, b) => (b.points || 0) - (a.points || 0));
+  const versus = $('mode').value, teamed = versus === 'team';
   $('list').replaceChildren(...list.map(p => {
     const li = document.createElement('li'), name = document.createElement('span'), count = document.createElement('b');
-    li.style.borderColor = COLORS[p.color];
-    name.textContent = (p.bot ? '🤖 ' : '') + p.name.replace('Bot ', '');
-    count.textContent = p.done ? `🪥${p.done}` : '';
+    li.style.borderColor = teamed ? TEAMS[p.team].color : COLORS[p.color];
+    name.textContent = (teamed ? (p.team ? '🔵 ' : '🔴 ') : '') + (p.bot ? '🤖 ' : '') + p.name.replace('Bot ', '');
+    count.textContent = p.points ? `${p.points}` : '';
     li.append(name, count);
     return li;
   }));
   const running = state !== 'idle';
-  $('start').disabled = running || !players.size;
-  $('duration').disabled = $('mode').disabled = running;
+  const oneSided = teamed && new Set(list.map(p => p.team)).size < 2;
+  $('start').disabled = running || !players.size || oneSided;
+  $('duration').disabled = $('mode').disabled = $('theme').disabled = running;
+  $('note').textContent = oneSided && players.size ? 'Mode tim butuh minimal 1 pemain di tiap tim.'
+    : { coop: 'Jaga gigi bersama, kumpulkan bintang.', solo: 'Skor sendiri-sendiri, terbanyak jadi juara.', team: 'Merah lawan Biru, poin tim dijumlahkan.' }[versus];
   const text = id => $(id).options[$(id).selectedIndex].text;
-  socket.emit('status', { canStart: !$('start').disabled, info: { duration: text('duration'), mode: text('mode'), racing: running, playing: running } });
+  socket.emit('status', { canStart: !$('start').disabled, info: { duration: text('duration'), mode: text('mode'), theme: text('theme'), teams: teamed, racing: running, playing: running } });
   $('addBot').disabled = players.size >= MAX;
   $('removeBot').disabled = !list.some(p => p.bot);
   const kb = players.has('keyboard');
   $('keyboard').textContent = kb ? '⌨️ Berhenti pakai keyboard' : '⌨️ Main pakai keyboard';
   $('keyboard').disabled = !kb && players.size >= MAX;
   $('skinRow').hidden = !kb;
+  $('kbTeam').hidden = !kb || !teamed;
+  $('kbTeam').disabled = running;
+  if (kb) $('kbTeam').textContent = `Pindah ke tim ${TEAMS[1 - players.get('keyboard').team].name}`;
 }
 
 /* ---------- tombol & keyboard ---------- */
@@ -141,16 +160,17 @@ $('keyboard').onclick = () => players.has('keyboard') ? socket.emit('removeKeybo
 $('start').onclick = start;
 $('mute').onclick = () => { muted = !muted; $('mute').textContent = muted ? '🔇 Senyap' : '🔊 Suara'; };
 // Tingkat dan lama ronde, diingat untuk lain kali.
-for (const id of ['duration', 'mode']) {
+for (const id of ['duration', 'mode', 'theme']) {
   if ([...$(id).options].some(o => o.value === localStorage[`gigi_${id}`])) $(id).value = localStorage[`gigi_${id}`];
   $(id).onchange = () => { localStorage[`gigi_${id}`] = $(id).value; render(); };
 }
 // HP master menekan tombol: maju ke pilihan berikutnya.
 socket.on('setup', ({ key }) => {
-  if (state !== 'idle' || !['duration', 'mode'].includes(key)) return;
+  if (state !== 'idle' || !['duration', 'mode', 'theme'].includes(key)) return;
   $(key).selectedIndex = ($(key).selectedIndex + 1) % $(key).options.length;
   $(key).onchange();
 });
+$('kbTeam').onclick = () => { const p = players.get('keyboard'); if (p) socket.emit('team', { team: 1 - p.team }); };
 // Skin pemain keyboard, diingat untuk lain kali.
 COLORS.forEach((_, i) => $('color').add(new Option(['Merah','Biru','Kuning','Hijau','Ungu','Jingga','Pink','Putih','Toska','Nila'][i], i)));
 for (const [key, text] of Object.entries(PATTERNS)) $('pattern').add(new Option(text, key));
@@ -185,6 +205,8 @@ addEventListener('blur', () => { held.clear(); steer(); });
 /* ---------- ronde ---------- */
 function start() {
   if (state !== 'idle' || !players.size) return;
+  if ($('mode').value === 'team' && new Set([...players.values()].map(p => p.team)).size < 2) return;
+  mode = $('mode').value; scores = [0, 0];
   build(); players.forEach(place);
   timeLeft = +$('duration').value;
   score = kings = 0; germWait = 1; foodWait = 3; result = null;
@@ -195,8 +217,24 @@ function finish() {
   state = 'idle';
   const holes = cavities();
   const stars = holes >= LOSE_AT ? 0 : !holes ? 3 : holes <= 2 ? 2 : 1;
-  result = { stars, score, holes, tip: rand(TIPS) };
-  message = ['Gigi sakit! Ayo coba lagi', 'Lumayan, jaga lebih rajin!', 'Gigimu hebat!', 'Gigi kinclong sempurna!'][stars];
+  const ranking = [...players.values()].sort((a, b) => b.points - a.points)
+    .map(p => ({ id: p.id, bot: p.bot, name: p.name.replace('Bot ', '🤖'), color: COLORS[p.color], team: p.team, points: p.points }));
+  // Nilai sama berarti peringkat sama.
+  ranking.forEach((r, i) => r.rank = i && r.points === ranking[i - 1].points ? ranking[i - 1].rank : i + 1);
+  result = { stars, score, holes, ranking, scores: [...scores], tip: rand(TIPS) };
+  const win = scores[0] === scores[1] ? -1 : scores[0] > scores[1] ? 0 : 1;
+  if (mode === 'solo') {
+    const best = ranking.filter(r => r.rank === 1);
+    message = best.length > 1 ? 'Seri! Juaranya lebih dari satu' : `🏆 ${best[0].name} juara!`;
+  } else if (mode === 'team') message = win < 0 ? 'Seri!' : `🏆 Tim ${TEAMS[win].name} menang!`;
+  else message = ['Gigi sakit! Ayo coba lagi', 'Lumayan, jaga lebih rajin!', 'Gigimu hebat!', 'Gigi kinclong sempurna!'][stars];
+  // Hasil tiap anak juga muncul di HP-nya.
+  for (const r of ranking) {
+    const text = mode === 'solo' ? `Juara ${r.rank}! ${r.points} poin`
+      : mode === 'team' ? `${win < 0 ? 'Seri' : win === r.team ? 'Timmu menang' : 'Timmu kalah'} · kamu ${r.points} poin`
+      : `Kamu dapat ${r.points} poin`;
+    if (!r.bot && r.id !== 'keyboard') socket.emit('fx', { id: r.id, text });
+  }
   germs = []; foods = [];
   players.forEach(p => { p.ix = p.iy = 0; });
   beep(523, .25, 'triangle', .1, 'win'); render();
@@ -205,7 +243,7 @@ function finish() {
 /* ---------- kuman & makanan ---------- */
 function addGerm(x, y, king) {
   if (germs.length >= 24) return;
-  const hp = king ? LEVELS[$('mode').value].king + players.size * 2 : 1;
+  const hp = king ? LEVELS[$('theme').value].king + players.size * 2 : 1;
   germs.push({ x, y, king, hp, max: hp, r: king ? 44 : 18, tooth: null, hurt: 0, phase: Math.random() * 7 });
 }
 // Kuman muncul dari sudut mulut.
@@ -253,7 +291,8 @@ function foodsAct(dt) {
     const t = f.tooth;
     if (f.kind.good) {
       if (!t.hole) { t.dirt = Math.max(0, t.dirt - 40); t.rot = 0; }
-      score += 10; float(`${f.kind.name} bikin gigi kuat +10`, t.x, t.y, '#8dff9b'); beep(880, .15, 'sine', .06, 'yum');
+      if (mode === 'coop') score += 10;   // bukan jasa siapa pun, jadi hanya dihitung saat kerja sama
+      float(`${f.kind.name} bikin gigi kuat${mode === 'coop' ? ' +10' : ''}`, t.x, t.y, '#8dff9b'); beep(880, .15, 'sine', .06, 'yum');
     } else {
       if (!t.hole) t.dirt = Math.min(100, t.dirt + 45);
       addGerm(t.x - 20, t.y, false); addGerm(t.x + 20, t.y, false);
@@ -306,7 +345,7 @@ function update(dt) {
     return;
   }
   clock += dt; timeLeft -= dt;
-  const level = LEVELS[$('mode').value], crowd = .5 + .35 * players.size;
+  const level = LEVELS[$('theme').value], crowd = .5 + .35 * players.size;
   germWait -= dt;
   if (germWait <= 0) { const at = corner(); addGerm(at.x, at.y, false); germWait = level.germ / crowd; }
   foodWait -= dt;
@@ -384,6 +423,7 @@ function hero(p) {
   g.rotate(Math.atan2(p.fy, p.fx) + (p.swing > 0 ? Math.sin(p.swing * 60) * .5 : 0));
   box(10, -5, 40, 10, 5, color); box(40, -8, 20, 9, 2, '#fff'); box(40, -8, 20, 4, 2, '#4db8ff');
   g.restore();
+  if ((state === 'idle' ? $('mode').value : mode) === 'team') { g.strokeStyle = TEAMS[p.team].color; g.lineWidth = 6; g.beginPath(); g.arc(p.x, p.y, R + 6, 0, 7); g.stroke(); }
   g.save(); g.translate(p.x, p.y); drawSkin(g, R, color, p.pattern); g.restore();
   disc(p.x - 7 + p.fx * 6, p.y - 3 + p.fy * 6, 4, '#20130d'); disc(p.x + 7 + p.fx * 6, p.y - 3 + p.fy * 6, 4, '#20130d');
   if (p.swing > 0) for (let i = 0; i < 4; i++) disc(p.x + p.fx * 46 + Math.cos(i * 2 + clock * 20) * 16, p.y + p.fy * 46 + Math.sin(i * 2 + clock * 20) * 16, 6, '#ffffffbb');
@@ -392,7 +432,13 @@ function hero(p) {
 
 function hud() {
   const t = Math.max(0, Math.ceil(timeLeft)), holes = cavities();
-  label(`${score} poin`, 30, 52, 34, '#ffc83d', 'left');
+  if (mode === 'team') {
+    label(`Merah ${scores[0]}`, 30, 36, 28, TEAMS[0].color, 'left');
+    label(`Biru ${scores[1]}`, 30, 68, 28, TEAMS[1].color, 'left');
+  } else if (mode === 'solo') {
+    const top = [...players.values()].sort((a, b) => b.points - a.points)[0];
+    if (top?.points) label(`🏆 ${top.name.replace('Bot ', '🤖')} ${top.points}`, 30, 52, 30, COLORS[top.color], 'left');
+  } else label(`${score} poin`, 30, 52, 34, '#ffc83d', 'left');
   label(`🦷 berlubang ${holes}/${LOSE_AT}`, W / 2, 50, 28, holes >= LOSE_AT - 2 ? '#ff8a8a' : '#fff6dc');
   label(`${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`, 770, 52, 40, t <= 20 ? '#ff8a8a' : '#fff6dc');
 }
@@ -414,7 +460,18 @@ function draw() {
     if (clock < 1) label(clock < 0 ? String(Math.ceil(-clock)) : 'SIKAT!', W / 2, H / 2 + 30, 120, '#ffc83d');
   } else if (result) {
     label(message, W / 2, 48, 42, '#ffc83d');
-    label(`${'⭐'.repeat(result.stars)}${'☆'.repeat(3 - result.stars)}  ${result.score} poin · ${result.holes} gigi berlubang`, W / 2, 350, 34);
+    if (mode === 'coop') label(`${'⭐'.repeat(result.stars)}${'☆'.repeat(3 - result.stars)}  ${result.score} poin · ${result.holes} gigi berlubang`, W / 2, 350, 34);
+    else {
+      // Papan peringkat di tengah mulut.
+      box(250, 262, 500, 100 + result.ranking.length * 34, 24, '#2a0a14e6');
+      label(mode === 'team' ? `🔴 ${result.scores[0]}  ·  🔵 ${result.scores[1]}` : 'Peringkat', W / 2, 308, 32, '#ffc83d');
+      result.ranking.forEach((r, i) => {
+        const y = 350 + i * 34, color = mode === 'team' ? TEAMS[r.team].color : r.color;
+        label(`${['🥇', '🥈', '🥉'][r.rank - 1] || r.rank + '.'} ${r.name}`, 300, y, 24, color, 'left');
+        label(`${r.points}`, 700, y, 24, color, 'right');
+      });
+      label(`${result.holes} gigi berlubang`, W / 2, 344 + result.ranking.length * 34, 18);
+    }
     label(`💡 ${result.tip}`, W / 2, 740, 22);
   } else {
     label('Penjaga Gigi', W / 2, 50, 46, '#ffc83d');

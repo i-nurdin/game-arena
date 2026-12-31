@@ -24,9 +24,12 @@ canvas{flex:1;min-width:0;height:100%}
   <div class="card"><img id="qr" alt="QR untuk gabung"><div id="code"></div><small id="url"></small></div>
   <div class="card">
     <div class="row" style="margin-top:0"><button id="addBot">+ Bot</button><button id="removeBot">− Bot</button></div>
-    <div class="row"><select id="mode" aria-label="Tingkat"><option value="easy">Kelas 1–2</option><option value="normal" selected>Kelas 3–4</option><option value="hard">Kelas 5–6</option></select></div>
+    <div class="row"><select id="mode" aria-label="Mode"><option value="coop">Kerja sama</option><option value="solo">Rebutan juara</option><option value="team">Battle 2 tim</option></select></div>
+    <div class="row"><select id="theme" aria-label="Tingkat"><option value="easy">Kelas 1–2</option><option value="normal" selected>Kelas 3–4</option><option value="hard">Kelas 5–6</option></select></div>
     <div class="row"><select id="duration" aria-label="Lama ronde"><option value="90">1,5 menit</option><option value="120" selected>2 menit</option><option value="180">3 menit</option></select></div>
+    <div class="row"><small id="note" style="word-break:normal"></small></div>
     <div class="row"><button id="keyboard">⌨️ Main pakai keyboard</button></div>
+    <div class="row"><button id="kbTeam" hidden>Pindah tim</button></div>
     <div class="row" id="skinRow" hidden><select id="color" aria-label="Warna skin"></select><select id="pattern" aria-label="Corak skin"></select></div>
     <small style="word-break:normal">Gerak: ← ↑ ↓ → · Sikat: spasi<br>Sikat kuman dan plak kuning.<br>Usir makanan manis (merah).<br>Makanan sehat (hijau) biarkan lewat.</small>
   </div>

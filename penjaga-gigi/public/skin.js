@@ -2,6 +2,8 @@
 const COLORS = ['#ff5d5d','#4db8ff','#ffc83d','#6fe08a','#c590ff','#ff9a3d','#ff86c8','#e8e8e8','#35d6c8','#8b93ff'];
 const PATTERNS = { polos: 'Polos', garis: 'Garis', totol: 'Totol', bintang: 'Bintang', belah: 'Belah dua', zigzag: 'Zigzag' };
 
+const TEAMS = [{ name: 'Merah', color: '#ff5d5d' }, { name: 'Biru', color: '#4db8ff' }];
+
 // Gambar badan bola berpusat di (0, 0).
 function drawSkin(g, r, color, pattern) {
   g.save();
