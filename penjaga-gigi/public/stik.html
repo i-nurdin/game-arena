@@ -109,7 +109,7 @@ $('toolsDone').onclick = () => $('tools').hidden = true;
 $('skinDone').onclick = () => $('skinPanel').hidden = true;
 
 /* ---------- tim ---------- */
-let team = localStorage.team === '1' ? 1 : localStorage.team === '0' ? 0 : null, picked = false, battle = false, playing = false;
+let team = localStorage.team === '1' ? 1 : localStorage.team === '0' ? 0 : null, battle = false, playing = false;
 function refreshTeam() {
   if (team !== null) localStorage.team = team;
   for (const b of $('teams').children) b.setAttribute('aria-pressed', +b.dataset.team === team);
@@ -119,7 +119,7 @@ function refreshTeam() {
   $('play').style.background = show ? TEAMS[team].color + '33' : '';
   $('who').textContent = $('who').textContent.replace(/ · (Merah|Biru)$/, '') + (show ? ` · ${TEAMS[team].name}` : '');
 }
-for (const b of $('teams').children) b.onclick = () => { team = +b.dataset.team; picked = true; $('err').textContent = ''; refreshTeam(); };
+for (const b of $('teams').children) b.onclick = () => { team = +b.dataset.team; $('err').textContent = ''; refreshTeam(); };
 $('swap').onclick = () => socket.emit('team', { team: 1 - team }, r => {
   if (!r.ok) return $('hint').textContent = `Tim ${TEAMS[1 - team].name} penuh atau ronde sedang jalan.`;
   team = r.team; refreshTeam();
@@ -155,7 +155,7 @@ $('start').onclick = () => socket.emit('start');
 $('join').onsubmit = e => {
   e.preventDefault();
   localStorage.name = $('name').value;
-  socket.emit('join', { code: $('code').value, name: $('name').value, pid: sessionStorage.pid, team, strict: picked, ...skin }, r => {
+  socket.emit('join', { code: $('code').value, name: $('name').value, pid: sessionStorage.pid, team, ...skin }, r => {
     if (r.error) return $('err').textContent = r.error;
     $('join').hidden = true; $('play').hidden = false;
     $('who').textContent = $('name').value || `P${r.slot + 1}`;

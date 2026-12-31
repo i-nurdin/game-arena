@@ -36,8 +36,9 @@ const float = (text, x, y, color = '#fff6dc') => floats.push({ text, x, y, color
 const cavities = () => teeth.filter(t => t.hole).length;
 // Poin masuk ke pemain, timnya, dan skor bersama. Skor tidak pernah di bawah nol.
 function award(p, n) {
-  const add = v => Math.max(0, v + n);
-  p.points = add(p.points); scores[p.team] = add(scores[p.team]); score = add(score);
+  const got = Math.max(n, -p.points);   // penalti tidak melebihi poin yang dimiliki
+  p.points += got; scores[p.team] += got;
+  score = Math.max(0, score + n);
 }
 
 // 8 gigi atas dan 8 gigi bawah, melengkung mengikuti rahang.
