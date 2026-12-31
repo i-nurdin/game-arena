@@ -35,3 +35,16 @@ Ukuran stik bisa diganti di **⚙️ Atur** (Kecil, Sedang, Besar).
 - Poin untuk lawan kalau kok jatuh di lapanganmu, pukulanmu keluar, atau tidak melewati net.
 - Layar utama atau HP master (pemain pertama) memilih durasi 1-5 menit (awal 3) dan tema lapangan.
 - Seri saat waktu habis: **poin emas**.
+
+## Balon kekuatan
+Sesekali balon melayang di salah satu sisi lapangan. Ambil dengan badan (lompat kalau tinggi) atau raket.
+Kalau tidak diambil, balonnya berkedip lalu hilang.
+
+| Balon | Efek | Lama |
+|---|---|---|
+| 🦒 Tinggi | badanmu membesar, jangkauan lebih luas | 9 detik |
+| 🐜 Kecil | semua lawan mengecil | 8 detik |
+| ❄️ Beku | semua lawan tidak bisa bergerak dan memukul | 2,5 detik |
+| ⚡ Kilat | larimu lebih cepat | 8 detik |
+| 🔥 Api | satu smash super kencang, tanpa perlu lompat | 12 detik |
+| 🌀 Pusing | arah gerak lawan terbalik | 5 detik |

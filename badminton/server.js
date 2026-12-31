@@ -89,6 +89,10 @@ io.on('connection', socket => {
     room.playing = !!info?.playing;
     for (const id of room.players.keys()) io.to(id).emit('status', { canStart: room.canStart, info });
   });
+  // Kabar kekuatan balon diteruskan ke HP pemain yang kena.
+  socket.on('fx', ({ id, text, bad } = {}) => {
+    if (hostRoom()?.players.has(id) && id !== 'keyboard') io.to(id).emit('fx', { text: String(text || '').slice(0, 40), bad: !!bad });
+  });
   socket.on('setup', ({ key } = {}) => { const room = masterRoom(); if (room) io.to(room.host).emit('setup', { key: key === 'theme' ? 'theme' : 'duration' }); });
   socket.on('bot', ({ add } = {}) => { const room = masterRoom(); if (room) io.to(room.host).emit('botSize', { add: !!add }); });
   socket.on('start', () => { const room = masterRoom(); if (room) io.to(room.host).emit('start'); });

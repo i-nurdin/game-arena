@@ -202,6 +202,10 @@ function mount(slug) {
       if (ok) { room.teams.set(id, team); nsp.to(room.host).emit('team', { id, team }); }
       if (typeof reply === 'function') reply({ ok: !!ok, team: room?.teams.get(id) });
     });
+    // Kabar kekuatan balon diteruskan ke HP pemain yang kena.
+    socket.on('fx', ({ id, text, bad } = {}) => {
+      if (hostRoom()?.players.has(id) && isPhone(id)) nsp.to(id).emit('fx', { text: String(text || '').slice(0, 40), bad: !!bad });
+    });
     socket.on('turbo', ({ id, wait } = {}) => {
       if (hostRoom()?.players.has(id) && isPhone(id)) nsp.to(id).emit('turbo', { wait: +wait || 0 });
     });

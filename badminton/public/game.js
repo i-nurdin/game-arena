@@ -41,7 +41,7 @@ addEventListener('pointerdown', unlock); addEventListener('keydown', unlock);
 $('mute').onclick = () => { muted = !muted; $('mute').textContent = muted ? '🔇 Senyap' : '🔊 Suara'; };
 
 /* ---------- pemain dan bot ---------- */
-const newPlayer = base => ({ x: 0, h: 0, vh: 0, ix: 0, iy: 0, swing: 0, kind: 'pukul', cool: 0, anim: 0, think: 0, miss: 0, seen: -1, ...base });
+const newPlayer = base => ({ x: 0, h: 0, vh: 0, ix: 0, iy: 0, swing: 0, kind: 'pukul', cool: 0, anim: 0, think: 0, miss: 0, seen: -1, fx: {}, size: 1, wants: 0, wantsBalloon: false, ...base });
 function newBot(t) {
   let name;
   do name = `Bot ${100 + Math.floor(Math.random() * 900)}`;
@@ -96,7 +96,7 @@ function steerPlayer(p, x, y) {
   p.iy = y;
 }
 function act(p, a) {
-  if (!playing() || state === 'count' || !team[p.team].includes(p)) return;
+  if (!playing() || state === 'count' || !team[p.team].includes(p) || p.fx.beku) return;
   if (a === 'lompat') {
     if (p.h === 0) { p.vh = JUMP; p.h = .01; if (!p.bot) beep(300, .1, 'sine', .03, 'jump'); }
     return;
@@ -191,7 +191,7 @@ function start() {
   score = [0, 0]; golden = false; timeLeft = $('duration').value * 60;
   serveTeam = Math.random() < .5 ? 0 : 1; turn = [0, 0];
   $('again').hidden = true;
-  rally(); state = 'count'; clock = 3; beep(440, .1, 'square', .05, 'count');
+  resetPowers(); rally(); state = 'count'; clock = 3; beep(440, .1, 'square', .05, 'count');
   render();
 }
 
@@ -200,21 +200,22 @@ function rally() {
   for (const t of [0, 1]) team[t].forEach((p, i) => {
     const depth = team[t].length > 1 ? (i ? 520 : 240) : 370;
     Object.assign(p, { x: t ? NET + depth : NET - depth, h: 0, vh: 0, swing: 0, cool: 0, anim: 0, seen: -1 });
+    delete p.fx.beku;
   });
   server = team[serveTeam][turn[serveTeam]++ % team[serveTeam].length];
   state = 'serve'; clock = 0; trail = []; banner = ''; shot++; lastTeam = 1 - serveTeam;
   holdShuttle();
 }
 function holdShuttle() {
-  shuttle = { x: server.x + (server.team ? -45 : 45), y: FLOOR - server.h - 120, vx: 0, vy: 0 };
+  shuttle = { x: server.x + (server.team ? -45 : 45), y: FLOOR - server.h - 120 * server.size, vx: 0, vy: 0 };
 }
 
 function stop() {
-  state = 'idle'; team = [[], []]; golden = false; banner = '';
+  state = 'idle'; resetPowers(); team = [[], []]; golden = false; banner = '';
   $('again').hidden = true; syncBots();
 }
 function finish() {
-  state = 'end'; $('again').hidden = false;
+  state = 'end'; $('again').hidden = false; resetPowers();
   [523, 659, 784].forEach((f, i) => setTimeout(() => beep(f, .25, 'triangle', .1, 'win'), i * 140));
   render();
 }
@@ -261,11 +262,11 @@ function arc(dir, target, angles) {
   return v;
 }
 // Smash: kecepatan tinggi, pilih sudut paling menukik yang masih lewat net.
-function smash(dir, target) {
+function smash(dir, target, speed) {
   // Kok sudah di bawah bibir net: smash menghantam net.
-  if (shuttle.y > NET_TOP - 20) return velocity(dir, 1800, -6);
+  if (shuttle.y > NET_TOP - 20) return velocity(dir, speed * .75, -6);
   for (let deg = -40; deg <= 20; deg += 2) {
-    const v = velocity(dir, 2400, deg), r = landing({ ...shuttle, ...v });
+    const v = velocity(dir, speed, deg), r = landing({ ...shuttle, ...v });
     if (!r.net && (r.x - target) * dir >= 0) return v;
   }
   return arc(dir, target, [20, 35]);
@@ -275,18 +276,23 @@ function smash(dir, target) {
 function strike(p, kind, off) {
   const dir = p.team ? -1 : 1, aim = p.ix * dir;
   const error = (Math.random() - .5) * 2 * off * off * 170;
-  const power = kind === 'smash' && p.h > 30;
+  const fire = kind === 'smash' && !!p.fx.api;
+  const power = kind === 'smash' && (p.h > 30 || fire);
   // Arahkan stik ke lawan untuk pukulan jauh, menjauh untuk pukulan pendek.
   const depth = power ? 380 + aim * 160 : aim > .4 ? 590 : aim < -.4 ? 190 : 430;
   const target = NET + dir * Math.max(90, depth + error);
-  const v = power ? smash(dir, target) : arc(dir, target, kind === 'smash' ? [24, 36, 48, 62, 74] : [54, 64, 73, 80]);
+  // Smash api: lebih kencang, bisa tanpa lompat, dan tidak akan menyangkut di net.
+  const v = fire && shuttle.y > NET_TOP - 20 ? arc(dir, target, [18, 30, 45, 60]) : power ? smash(dir, target, fire ? 3600 : 2400) : arc(dir, target, kind === 'smash' ? [24, 36, 48, 62, 74] : [54, 64, 73, 80]);
   Object.assign(shuttle, v);
+  shuttle.fire = fire;
+  if (fire) { delete p.fx.api; burst(shuttle.x, shuttle.y, '#ff7a45', 30); }
   lastTeam = p.team; shot++; p.swing = 0; p.anim = .25;
   power ? beep(240, .2, 'sawtooth', .09, 'smash') : beep(700, .08, 'triangle', .08, 'hit');
 }
 function serve() {
   const dir = server.team ? -1 : 1;
   holdShuttle();
+  shuttle.fire = false;
   Object.assign(shuttle, arc(dir, NET + dir * (380 + Math.random() * 220), [52, 62, 72]));
   lastTeam = server.team; shot++; server.swing = 0; server.anim = .25; state = 'play';
   beep(700, .08, 'triangle', .08, 'hit');
@@ -296,14 +302,15 @@ function serve() {
 function move(dt) {
   const level = $('level').value;
   for (const p of court()) {
-    if (p.bot) {
-      thinkBot(p, { shuttle, shot, mine: state === 'play' && lastTeam !== p.team, mates: team[p.team], level, court: COURT,
+    const frozen = !!p.fx.beku;
+    if (p.bot && !frozen) {
+      thinkBot(p, { shuttle, shot, mine: state === 'play' && lastTeam !== p.team, mates: team[p.team], level, court: COURT, balloon,
         landing: h => landing(shuttle, h) }, dt, act);
     }
     p.cool = Math.max(0, p.cool - dt); p.swing = Math.max(0, p.swing - dt); p.anim = Math.max(0, p.anim - dt);
-    p.x += p.ix * RUN * (p.bot ? BOT_LEVELS[level].speed : 1) * dt;
+    if (!frozen) p.x += p.ix * (p.fx.balik ? -1 : 1) * (p.fx.kilat ? 1.55 : 1) * RUN * (p.bot ? BOT_LEVELS[level].speed : 1) * dt;
     p.x = p.team ? Math.max(NET + 45, Math.min(W - 30, p.x)) : Math.max(30, Math.min(NET - 45, p.x));
-    if (p.h > 0) { p.vh -= FALL * dt; p.h = Math.max(0, p.h + p.vh * dt); }
+    if (p.h > 0 && !frozen) { p.vh -= FALL * dt; p.h = Math.max(0, p.h + p.vh * dt); }
   }
 }
 function tryHits() {
@@ -311,13 +318,14 @@ function tryHits() {
   for (const p of court()) {
     // Satu tim hanya boleh memukul sekali; kok harus berada di sisi sendiri.
     if (!p.swing || p.team === lastTeam || (shuttle.x - NET) * (p.team ? 1 : -1) < -25) continue;
-    const d = Math.hypot(shuttle.x - (p.x + (p.team ? -25 : 25)), shuttle.y - (FLOOR - p.h - 140)) / REACH;
+    const d = Math.hypot(shuttle.x - (p.x + (p.team ? -25 : 25) * p.size), shuttle.y - (FLOOR - p.h - 140 * p.size)) / (REACH * p.size);
     if (d <= 1 && d < off) { best = p; off = d; }
   }
   if (best) strike(best, best.kind, off);
 }
 
 function update(dt) {
+  animatePowers(dt);
   if (!playing()) return;
   if (state === 'count') {
     const before = Math.ceil(clock); clock -= dt;
@@ -344,6 +352,7 @@ function update(dt) {
     }
   }
   clock += dt;
+  updatePowers(dt);
   if (state === 'serve') {
     move(dt); holdShuttle();
     // Bot servis sendiri; pemain yang diam terlalu lama diservis otomatis.
@@ -435,6 +444,7 @@ function net() {
 function character(p, now) {
   const color = TEAMS[p.team].color, dir = p.team ? -1 : 1, y = FLOOR - p.h;
   g.fillStyle = '#0004'; g.beginPath(); g.ellipse(p.x, FLOOR + 8, 36 - p.h / 12, 9, 0, 0, 7); g.fill();
+  g.save(); g.translate(p.x, y); g.scale(p.size, p.size); g.translate(-p.x, -y);   // membesar/mengecil dari telapak kaki
   const step = p.h ? 18 : p.ix ? Math.sin(now / 70 + p.x / 40) * 18 : 9;
   line(p.x, y - 45, p.x - step, y - 3, '#101a2c', 14); line(p.x, y - 45, p.x + step, y - 3, '#101a2c', 14);
   g.fillStyle = color; g.strokeStyle = '#101a2c'; g.lineWidth = 4;
@@ -451,12 +461,15 @@ function character(p, now) {
   g.save(); g.translate(p.x, y - 135); drawSkin(g, 31, color, p.pattern); g.restore();
   disc(p.x + dir * 6, y - 140, 6, '#fff'); disc(p.x + dir * 22, y - 140, 6, '#fff');
   disc(p.x + dir * 8, y - 140, 3, '#101a2c'); disc(p.x + dir * 24, y - 140, 3, '#101a2c');
+  g.restore();
+  drawAura(p, now);
   label(p.name, p.x, FLOOR + (team[p.team].indexOf(p) ? 94 : 70), 24, p.bot ? '#ffffffbb' : '#fff6dc');
-  if (state === 'serve' && p === server) label('▼ servis', p.x, y - 190, 30, '#ffc83d');
+  if (state === 'serve' && p === server) label('▼ servis', p.x, y - 190 * p.size - 40, 30, '#ffc83d');
 }
 
 function cock() {
   trail.forEach(([x, y], i) => disc(x, y, 3 + i / 2, `rgba(255,255,255,${i / 30})`));
+  if (shuttle.fire) trail.forEach(([x, y], i) => disc(x, y, 5 + i * 1.6, `rgba(255,${60 + i * 16},40,${.25 + i / 16})`));
   g.save(); g.translate(shuttle.x, Math.min(shuttle.y, FLOOR - 8));
   g.rotate(shuttle.vx || shuttle.vy ? Math.atan2(shuttle.vy, shuttle.vx) : Math.PI / 2);   // gabus selalu di depan
   poly('#fff', [6, -8], [-28, -20], [-28, 20], [6, 8]);
@@ -483,6 +496,7 @@ function draw(now) {
   } else {
     court().forEach(p => character(p, now));
     cock();
+    drawPowerFx(now);
   }
   if (state === 'count') label(String(Math.ceil(clock)), W / 2, 420, 200, '#ffc83d');
   if (state === 'serve' && golden && clock < 2.5) label(banner, W / 2, 320, 90, '#ffc83d');
